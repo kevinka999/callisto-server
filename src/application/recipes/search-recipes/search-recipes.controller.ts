@@ -1,9 +1,8 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'nestjs-zod';
-import { SearchRecipesUseCase } from './search-recipes.usecase';
+import { SearchRecipesUseCase, RecipeWithAuthor } from './search-recipes.usecase';
 import { SearchRecipesDto } from './search-recipes.dto';
-import { Recipe } from '../../../domain/entities/recipe.entity';
 
 @ApiTags('Recipes')
 @Controller('recipes')
@@ -18,7 +17,7 @@ export class SearchRecipesController {
   })
   async search(
     @Query(ZodValidationPipe) query: SearchRecipesDto,
-  ): Promise<Recipe[]> {
+  ): Promise<RecipeWithAuthor[]> {
     return this.searchRecipesUseCase.execute(query);
   }
 }

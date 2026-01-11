@@ -97,6 +97,8 @@ export class RecipeRepository
   async search(
     filters: RecipeSearchFilters,
     sort: RecipeSortOptions,
+    limit: number,
+    skip: number,
   ): Promise<Recipe[]> {
     const query: Record<string, unknown> = {};
 
@@ -112,7 +114,12 @@ export class RecipeRepository
       upvoteCount: sort.upvoteCount,
     };
 
-    const documents = await this.model.find(query).sort(sortObject).exec();
+    const documents = await this.model
+      .find(query)
+      .sort(sortObject)
+      .skip(skip)
+      .limit(limit)
+      .exec();
 
     return documents.map((doc) => this.toEntity(doc));
   }

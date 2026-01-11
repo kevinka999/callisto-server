@@ -22,5 +22,7 @@ export interface RecipeRepositoryInterface extends BaseRepository<
   search(
     filters: RecipeSearchFilters,
     sort: RecipeSortOptions,
+    limit: number,
+    skip: number,
   ): Promise<Recipe[]>;
 }

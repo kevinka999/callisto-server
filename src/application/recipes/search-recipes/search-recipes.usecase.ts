@@ -5,14 +5,20 @@ import type {
   RecipeSortOptions,
 } from '../../../domain/repositories/recipe.repository.interface';
 import type { UserRepositoryInterface } from '../../../domain/repositories/user.repository.interface';
+import type { PokemonRepositoryInterface } from '../../../domain/repositories/pokemon.repository.interface';
 import {
   RECIPE_REPOSITORY,
   USER_REPOSITORY,
+  POKEMON_REPOSITORY,
 } from '../../../domain/repositories/repository.tokens';
 import { Recipe } from '../../../domain/entities/recipe.entity';
+import { Pokemon } from '../../../domain/entities/pokemon.entity';
 import { SearchRecipesDto } from './search-recipes.dto';
 
-export type RecipeWithAuthor = Recipe & { authorNickname: string };
+export type RecipeWithAuthor = Recipe & {
+  authorNickname: string;
+  pokemon: Pokemon;
+};
 
 @Injectable()
 export class SearchRecipesUseCase {
@@ -21,6 +27,8 @@ export class SearchRecipesUseCase {
     private readonly recipeRepository: RecipeRepositoryInterface,
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepositoryInterface,
+    @Inject(POKEMON_REPOSITORY)
+    private readonly pokemonRepository: PokemonRepositoryInterface,
   ) {}
 
   async execute(dto: SearchRecipesDto): Promise<RecipeWithAuthor[]> {
@@ -50,20 +58,69 @@ export class SearchRecipesUseCase {
       skip,
     );
 
-    const recipesWithAuthors = await Promise.all(
-      recipes.map(async (recipe) => {
-        const user = await this.userRepository.findByIdentityId(
-          recipe.authorId,
-        );
-        const authorNickname = user?.nickname ?? '';
+    return this.enrichRecipesWithRelatedData(recipes);
+  }
 
-        return {
-          ...recipe,
-          authorNickname,
-        };
+  private async enrichRecipesWithRelatedData(
+    recipes: Recipe[],
+  ): Promise<RecipeWithAuthor[]> {
+    const uniqueAuthorIds = [...new Set(recipes.map((r) => r.authorId))];
+    const uniquePokemonIds = [...new Set(recipes.map((r) => r.pokemonId))];
+
+    const [usersMap, pokemonsMap] = await Promise.all([
+      this.fetchUsersMap(uniqueAuthorIds),
+      this.fetchPokemonsMap(uniquePokemonIds),
+    ]);
+
+    return recipes.map((recipe) => {
+      const user = usersMap.get(recipe.authorId);
+      const authorNickname = user?.nickname ?? '';
+
+      const pokemon = pokemonsMap.get(recipe.pokemonId);
+      if (!pokemon) {
+        throw new Error(`Pokemon with id ${recipe.pokemonId} not found`);
+      }
+
+      return {
+        ...recipe,
+        authorNickname,
+        pokemon,
+      };
+    });
+  }
+
+  private async fetchUsersMap(
+    authorIds: string[],
+  ): Promise<Map<string, { nickname: string }>> {
+    const usersMap = new Map<string, { nickname: string }>();
+
+    await Promise.all(
+      authorIds.map(async (authorId) => {
+        const user = await this.userRepository.findByIdentityId(authorId);
+        if (user) {
+          usersMap.set(authorId, { nickname: user.nickname });
+        }
       }),
     );
 
-    return recipesWithAuthors;
+    return usersMap;
+  }
+
+  private async fetchPokemonsMap(
+    pokemonIds: string[],
+  ): Promise<Map<string, Pokemon>> {
+    const pokemonsMap = new Map<string, Pokemon>();
+
+    if (pokemonIds.length === 0) {
+      return pokemonsMap;
+    }
+
+    const pokemons = await this.pokemonRepository.findByIds(pokemonIds);
+
+    pokemons.forEach((pokemon) => {
+      pokemonsMap.set(pokemon._id, pokemon);
+    });
+
+    return pokemonsMap;
   }
 }

@@ -30,4 +30,11 @@ export class PokemonRepository
       .exec();
     return documents.map((doc) => this.toEntity(doc));
   }
+
+  async findByIds(ids: string[]): Promise<Pokemon[]> {
+    const documents = await this.model
+      .find({ _id: { $in: ids } })
+      .exec();
+    return documents.map((doc) => this.toEntity(doc));
+  }
 }

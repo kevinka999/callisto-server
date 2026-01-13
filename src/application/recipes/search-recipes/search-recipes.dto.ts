@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
+import { RecipeCategory } from '../../../domain/entities/recipe.entity';
 
 export const searchRecipesQuerySchema = z.object({
   sortBy: z
@@ -30,6 +31,18 @@ export const searchRecipesQuerySchema = z.object({
         .filter((id) => id.length > 0);
     })
     .pipe(z.array(z.string()).optional()),
+  category: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      if (Array.isArray(val)) return val;
+      return val
+        .split(',')
+        .map((cat) => cat.trim())
+        .filter((cat) => cat.length > 0);
+    })
+    .pipe(z.array(z.enum(RecipeCategory)).optional()),
   page: z
     .union([z.string(), z.number()])
     .optional()

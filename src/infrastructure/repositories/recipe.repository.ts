@@ -59,7 +59,7 @@ export class RecipeRepository
   async addUpvote(recipeId: string, userId: string): Promise<Recipe | null> {
     const document = await this.model
       .findOneAndUpdate(
-        { id: recipeId, upvotedBy: { $ne: userId } },
+        { _id: recipeId, upvotedBy: { $ne: userId } },
         {
           $addToSet: { upvotedBy: userId },
           $inc: { upvoteCount: 1 },
@@ -78,7 +78,7 @@ export class RecipeRepository
   async removeUpvote(recipeId: string, userId: string): Promise<Recipe | null> {
     const document = await this.model
       .findOneAndUpdate(
-        { id: recipeId, upvotedBy: userId },
+        { _id: recipeId, upvotedBy: userId },
         {
           $pull: { upvotedBy: userId },
           $inc: { upvoteCount: -1 },

@@ -73,10 +73,12 @@ export class SearchRecipesUseCase {
     ]);
 
     return recipes.map((recipe) => {
-      const user = usersMap.get(recipe.authorId);
+      const authorIdString = String(recipe.authorId);
+      const user = usersMap.get(authorIdString);
       const authorNickname = user?.nickname ?? '';
 
-      const pokemon = pokemonsMap.get(recipe.pokemonId);
+      const pokemonIdString = String(recipe.pokemonId);
+      const pokemon = pokemonsMap.get(pokemonIdString);
       if (!pokemon) {
         throw new Error(`Pokemon with id ${recipe.pokemonId} not found`);
       }
@@ -98,7 +100,8 @@ export class SearchRecipesUseCase {
       authorIds.map(async (authorId) => {
         const user = await this.userRepository.findByIdentityId(authorId);
         if (user) {
-          usersMap.set(authorId, { nickname: user.nickname });
+          const authorIdString = String(authorId);
+          usersMap.set(authorIdString, { nickname: user.nickname });
         }
       }),
     );
@@ -118,7 +121,8 @@ export class SearchRecipesUseCase {
     const pokemons = await this.pokemonRepository.findByIds(pokemonIds);
 
     pokemons.forEach((pokemon) => {
-      pokemonsMap.set(pokemon._id, pokemon);
+      const pokemonIdString = String(pokemon._id);
+      pokemonsMap.set(pokemonIdString, pokemon);
     });
 
     return pokemonsMap;
